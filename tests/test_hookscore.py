@@ -29,6 +29,21 @@ class Formulas(unittest.TestCase):
                     self.assertTrue(any(re.search(p, ytar.norm(f[key])) for p in f["match"]))
                     self.assertEqual(hookscore.classify(f[key])[0]["id"], f["id"])
 
+    def test_examples_are_not_all_about_youtube(self):
+        about = ytar.wordset("يوتيوب قناة قناتك قناتي مشترك مشتركين مشاهدات شورتس مونتاج")
+        hits = [f["id"] for f in hookscore.FORMULAS if any(ytar.count_in(f[k], about) for k in EXAMPLES)]
+        self.assertLessEqual(len(hits), 3, hits)
+
+    def test_unseen_hooks_from_other_niches(self):
+        for t, want in (("كل إمبراطورية كبيرة بدأت من قرية صغيرة", "the-origin"),
+                        ("هذه فاتورة الكهرباء في بيتي بعد التغيير", "the-receipt"),
+                        ("خمس مدن لازم تزورها بالشتا", "the-list"),
+                        ("المطعم ده وصل من طاولة واحدة لعشر فروع", "someone-elses-result"),
+                        ("لو ابنك بيكره المذاكرة اسمع الكلام ده", "the-direct-address"),
+                        ("اشتغلت بالبنك سنين، وما حدا بيقلك هالشي عن القرض", "the-insider"),
+                        ("محد يقول لك وش يصير داخل الورشة", "the-insider")):
+            self.assertEqual((hookscore.classify(t)[0] or {}).get("id"), want, t)
+
     def test_greetings_match_nothing(self):
         for t in GREETINGS:
             self.assertEqual(hookscore.classify(t), (None, 0), t)
