@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<link rel="stylesheet" href="style.css">
+<style>
+  h1 { font-size: 15vmin; line-height: 1.35; font-weight: 800; }
+  h1 span { display: block; animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
+  h1 span + span { animation-delay: .25s; }
+  i { width: 42vmin; height: 2vmin; margin-top: 4vmin; background: #e2703a; border-radius: 1vmin;
+      transform-origin: right; animation: grow .6s .6s cubic-bezier(.2,.8,.2,1) both; }
+</style>
+<h1></h1><i></i>
+<script>
+  for (const line of SCENE.text.split('\n'))
+    document.querySelector('h1').appendChild(document.createElement('span')).textContent = line;
+</script>
+</html>

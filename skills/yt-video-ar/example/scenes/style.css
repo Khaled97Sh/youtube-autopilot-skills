@@ -1,0 +1,11 @@
+/* الأحجام بـ vmin لتناسب الأفقي والعمودي معا */
+* { box-sizing: border-box; margin: 0; }
+body {
+  height: 100vh; overflow: hidden; padding: 9vmin;
+  display: flex; flex-direction: column; justify-content: center;
+  background: #f4efe4; color: #17324d;
+  font-family: "SF Arabic", "Geeza Pro", "Segoe UI", "Noto Sans Arabic", "Noto Naskh Arabic", Tahoma, Arial, sans-serif;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(6vmin); } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes pop  { from { transform: scale(0); } 70% { transform: scale(1.12); } }

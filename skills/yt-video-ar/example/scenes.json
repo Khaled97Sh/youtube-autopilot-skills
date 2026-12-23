@@ -1,0 +1,9 @@
+{
+  "size": "1920x1080",
+  "fps": 30,
+  "scenes": [
+    {"type": "code", "src": "scenes/title.html", "duration": 2, "text": "ثلاث خطوات\nقبل أول فيديو"},
+    {"type": "code", "src": "scenes/steps.html", "duration": 2.5, "text": "اختر فكرة واحدة\nاكتب أول جملة\nسجّل بهاتفك"},
+    {"type": "code", "src": "scenes/end.html", "duration": 1.5, "text": "ابدأ اليوم"}
+  ]
+}

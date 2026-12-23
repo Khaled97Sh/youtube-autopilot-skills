@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<link rel="stylesheet" href="style.css">
+<style>
+  body { background: #17324d; color: #f4efe4; align-items: center; gap: 5vmin; }
+  h1 { font-size: 17vmin; line-height: 1.5; font-weight: 800; }
+  svg { width: 30vmin; }
+</style>
+<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#e2703a"/><path id="play" fill="#f4efe4"/></svg>
+<h1></h1>
+<script>
+  document.querySelector('h1').textContent = SCENE.text;
+  // مثال على الطريقة الثانية: دالة في الزمن بدل CSS
+  window.seek = t => {
+    const p = 1 - Math.pow(1 - Math.min(1, t / .7), 3);
+    document.getElementById('play').setAttribute('d', `M40 30 L${40 + 32 * p} 50 L40 70 Z`);
+    document.querySelector('h1').style.opacity = p;
+  };
+</script>
+</html>

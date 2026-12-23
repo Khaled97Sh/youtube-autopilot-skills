@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<link rel="stylesheet" href="style.css">
+<style>
+  ol { list-style: none; padding: 0; display: grid; gap: 5vmin; }
+  li { display: flex; align-items: center; gap: 4vmin; font-size: 9vmin; line-height: 1.5; font-weight: 700;
+       animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
+  b { flex: none; width: 15vmin; height: 15vmin; border-radius: 50%; display: grid; place-items: center;
+      background: #17324d; color: #f4efe4; font-size: 8vmin; animation: pop .5s both; }
+</style>
+<ol></ol>
+<script>
+  SCENE.text.split('\n').forEach((line, i) => {
+    const li = document.querySelector('ol').appendChild(document.createElement('li'));
+    const b = li.appendChild(document.createElement('b'));
+    b.textContent = '١٢٣٤٥٦٧٨٩'[i];
+    li.append(line);
+    li.style.animationDelay = b.style.animationDelay = i * .5 + 's';
+  });
+</script>
+</html>
