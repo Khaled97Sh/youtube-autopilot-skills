@@ -22,7 +22,7 @@ Khaled reviews the Arabic by ear, he says yes, publish on GitHub, then he starts
 - If the voice file is missing: offer to make it from three of the user's videos or a few questions, and
   carry on in simple فصحى if they decline. Never block on it.
 - Never invent a number, result or source.
-- The skill never publishes or uploads. It ends with a copyable block and the question: ننشره أم نعدّله؟
+- The skill never publishes or uploads. It ends with a copyable block and the question: ننشره أم نعدّله؟ (or نعتمده أم نعدّله؟ when the output is not something to publish)
 - Tools: Python 3 standard library only, no network, user-facing output in Arabic, `--json` where the
   original has it, a clear Arabic error for missing files or bad flags. Read files as utf-8-sig.
 - Shared code is `skills/yt-script-ar/ytar.py`. Tools elsewhere import it through
