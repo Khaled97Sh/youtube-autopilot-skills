@@ -5,11 +5,13 @@
     ayah.py check script.txt --surah الكهف    # إن لم يُذكر اسم السورة في السكريبت
     ayah.py find "ربنا آتنا من لدنك رحمة"      # أين وردت هذه العبارة؟
     ayah.py get 18:10                         # أو 18:9-26 أو الكهف:10
-    أضف --json إلى أي أمر لتحصل على النتيجة بصيغة JSON، وفيها الرسم العثماني أيضًا.
+    ayah.py get 18:10 --part "رَبَّنَا آتِنَا"      # جزء متصل من الآية، منسوخ كما هو
+    ayah.py compare scenes.json               # أو scene.html: هل نص الآية على الشاشة مطابق حرفًا وحركة؟
+    أضف --json إلى check أو find أو get لتحصل على النتيجة بصيغة JSON، وفيها الرسم العثماني أيضًا.
 
 النص من مشروع تنزيل، tanzil.net، ولا يُعدَّل. التطبيع في الذاكرة للمقارنة فقط.
 """
-import argparse, json, os, re, sys, unicodedata
+import argparse, html.parser, json, os, re, sys, unicodedata
 from collections import namedtuple
 from difflib import SequenceMatcher
 from functools import lru_cache
@@ -391,12 +393,97 @@ def show_quote(q):
         print("      رقم الآية المكتوب لا يوافق هذا الموضع.")
 
 
+# ---------------------------------------------------------------- ayat on screen
+def is_part(text, full):
+    """A continuous run of whole words, every letter and mark the same."""
+    return bool(text) and f" {text} " in f" {full} "
+
+
+def first_difference(text, full):
+    k = next(k for k in range(len(text), -1, -1) if text[:k] in full)
+    if k == len(text):
+        return "النص يبدأ أو ينتهي في وسط كلمة"
+    return f"أول اختلاف عند الحرف {k + 1}: U+{ord(text[k]):04X} في كلمة «{text[:k].split(' ')[-1]}{text[k:].split(' ')[0]}»"
+
+
+class Page(html.parser.HTMLParser):
+    """Collects the text of each element with data-ayah="18:10", and all other visible text."""
+    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+    def __init__(self, source):
+        super().__init__()
+        self.found, self.rest, self.depth, self.hidden = [], "", 0, False
+        self.feed(source)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.VOID:
+            self.handle_data(" " if tag == "br" else "")
+        elif self.depth:
+            self.depth += 1
+        elif "data-ayah" in dict(attrs):
+            self.depth = 1
+            self.found.append([dict(attrs)["data-ayah"] or "", ""])
+        self.hidden = tag in ("script", "style")
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+
+    def handle_endtag(self, tag):
+        self.hidden = False
+        if self.depth and tag not in self.VOID:
+            self.depth -= 1
+
+    def handle_data(self, data):
+        if self.hidden:
+            return
+        if self.depth:
+            self.found[-1][1] += data
+        else:
+            self.rest += data
+
+
+def screen_texts(path):
+    """[(where, reference or None, text)] from a scenes.json with its code scenes, or from one HTML scene."""
+    with open(path, encoding="utf-8-sig") as f:
+        source = f.read()
+    if not path.lower().endswith(".json"):
+        page, name = Page(source), os.path.basename(path)
+        return [(name, ref, text) for ref, text in page.found] + [(name, None, page.rest)]
+    out, pages = [], []
+    for n, s in enumerate(json.loads(source)["scenes"], 1):
+        out.append((f"المشهد {n}", s.get("ayah"), s.get("text", "")))
+        if s.get("type") == "code" and s["src"] not in pages:
+            pages.append(s["src"])
+    for src in pages:
+        out += screen_texts(os.path.join(os.path.dirname(os.path.abspath(path)), os.path.expanduser(src)))
+    return out
+
+
+def compare_screen(path):
+    """[(ok, where, message)]. shortcut: text that a script builds or changes in the page is not seen; look at the still."""
+    out = []
+    for where, ref, text in screen_texts(path):
+        text = re.sub("[ \\t\\r\\n]+", " ", text).strip(" ")  # line breaks are layout, everything else counts
+        if ref is None:
+            quoted = re.search("[﴿﴾]", text)
+            if quoted or len(split_words(text)) > 2 and find(text):
+                out.append((False, where, "فيه نص آية بلا رقمها. أضف ayah إلى المشهد أو data-ayah إلى العنصر."))
+            continue
+        full = " ".join(texts()[0].ayat[a] for a in parse_place(ref))
+        text = re.sub("^﴿ ?| ?﴾$", "", text)
+        ok = is_part(text, full)
+        out.append((ok, where, f"{ref}: " + (("الآية كاملة" if text == full else "جزء متصل من الآية") if ok
+                                               else first_difference(text, full) if text else "لا يوجد نص")))
+    return out
+
+
 class Parser(argparse.ArgumentParser):
     def format_help(self):
         return __doc__
 
     def error(self, message):
-        sys.exit("خطأ: الأمر غير صحيح. اكتب check ومسار ملف، أو find ونصًا بين علامتي تنصيص، أو get ورقم الآية مثل 18:10.")
+        sys.exit("خطأ: الأمر غير صحيح. اكتب check ومسار ملف، أو find ونصًا بين علامتي تنصيص، أو get ورقم الآية مثل 18:10، أو compare ومسار scenes.json.")
 
 
 def parse_place(text):
@@ -415,20 +502,40 @@ def main():
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
     p = Parser(allow_abbrev=False)
-    p.add_argument("command", choices=("check", "find", "get"))
+    p.add_argument("command", choices=("check", "find", "get", "compare"))
     p.add_argument("value")
     p.add_argument("--surah")
+    p.add_argument("--part")
     p.add_argument("--json", action="store_true")
     a = p.parse_args()
     simple, uthmani = texts()
     if a.command == "get":
         ayat = parse_place(a.value)
+        if a.part is not None:
+            if len(ayat) != 1 or not is_part(a.part, simple.ayat[ayat[0]]):
+                sys.exit("خطأ: هذا ليس جزءًا متصلًا مطابقًا من الآية. انسخه من مخرجات get نفسها، بكل حركاته، ومن آية واحدة.")
+            print(json.dumps([{"surah": ayat[0][0], "ayah": ayat[0][1], "name": NAMES[ayat[0][0] - 1], "text": a.part}],
+                             ensure_ascii=False, indent=1) if a.json else f"  [{place(ayat[0])}] {a.part}")
+            return
         if a.json:
             print(json.dumps([{"surah": s, "ayah": n, "name": NAMES[s - 1], "text": simple.ayat[s, n],
                                "uthmani": uthmani.ayat[s, n]} for s, n in ayat], ensure_ascii=False, indent=1))
             return
         for x in ayat:
             print(f"  [{place(x)}] {simple.ayat[x]}")
+    elif a.command == "compare":
+        try:
+            results = compare_screen(a.value)
+        except (OSError, UnicodeDecodeError) as e:
+            sys.exit(f"خطأ: تعذّرت قراءة الملف: {getattr(e, 'filename', None) or a.value}")
+        except (ValueError, KeyError, TypeError, AttributeError):
+            sys.exit(f"خطأ: ملف المشاهد غير صحيح: {a.value}")
+        for ok, where, message in results:
+            print(f"  {'مطابق' if ok else 'مختلف'}  {where}  {message}")
+        if not results:
+            sys.exit("خطأ: لم أجد آية للمقارنة. اكتب رقمها في ayah داخل المشهد، أو في data-ayah داخل الصفحة.")
+        if not all(r[0] for r in results):
+            sys.exit("خطأ: راجع كل سطر «مختلف» أعلاه. انسخ نص الآية من get كما هو.")
     elif a.command == "find":
         if not split_words(a.value):
             sys.exit("خطأ: لا توجد كلمات عربية للبحث عنها.")

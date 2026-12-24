@@ -3,6 +3,7 @@
 
   video.py probe FILE...                         معلومات المقاطع والتسجيلات ومواضع السكوت
   video.py draft scenes.json --out draft.mp4     مسودة سريعة + draft.png (لوحة صور) + الوقت المتوقع
+  video.py still scenes.json --at 2 7.5 --out DIR  صور بالمقاس الكامل عند ثوانٍ تختارها
   video.py full  scenes.json --out final.mp4     النسخة الكاملة
 
 Python standard library only. Chrome is driven over --remote-debugging-pipe, so no Node or npm is needed.
@@ -161,13 +162,20 @@ def load(path, probe=probe):
         s["has_audio"] = bool(info and s["type"] == "clip" and info["audio"])
         if s.get("sound") and not s["has_audio"]:
             errors.append(f"{where}: طلبت sound لكن المقطع بلا صوت.")
+        for key in ("silence_before", "silence_after"):
+            s.setdefault(key, 0)
+            if not is_num(s[key]) or s[key] < 0:
+                errors.append(f"{where}: {key} يجب أن يكون رقما موجبا بالثواني.")
+                s[key] = 0
+            elif s[key] and s.get("voice") is None:
+                errors.append(f"{where}: {key} يعمل مع voice داخل المشهد فقط.")
         voice_len = None
         if s.get("voice") is not None:
             if p.get("voice") or s.get("sound"):
                 errors.append(f"{where}: اختر مصدر كلام واحدا: voice للمشهد، أو voice العام، أو sound.")
             f = media(s, "voice", where)
             if f:
-                voice_len = probe(f)["duration"]
+                voice_len = s["silence_before"] + probe(f)["duration"] + s["silence_after"]
         left = info["duration"] - s["from"] if info and s["type"] == "clip" else None
         if s.get("duration") is None:
             s["duration"] = voice_len or left
@@ -177,7 +185,7 @@ def load(path, probe=probe):
                 errors.append(f"{where}: حدد duration بالثواني (أو أعطه ملف voice فيأخذ طوله).")
             continue
         if voice_len and d < voice_len - 0.05:
-            errors.append(f"{where}: مدته {d} ث أقصر من التسجيل ({voice_len:.2f} ث)، فسينقطع الكلام.")
+            errors.append(f"{where}: مدته {d} ث أقصر من التسجيل مع السكوت حوله ({voice_len:.2f} ث)، فسينقطع الكلام.")
         if left is not None and d > left + 0.05:
             errors.append(f"{where}: يحتاج {d:.2f} ث، والمتبقي من المقطع بعد from هو {max(left, 0):.2f} ث.")
     if p.get("voice") and not errors:
@@ -250,7 +258,8 @@ def join_cmd(project, counts, fps, listfile, out):
             if s.get("sound"):
                 cmd += ["-ss", str(s["from"])]
             cmd += ["-i", s.get("voice") or s["src"]]
-            graph.append(f"[{n}:a:0]{fmt},apad,atrim=duration={length},asetpts=PTS-STARTPTS[s{i}]")
+            wait = f"adelay={round(s['silence_before'] * 1000)}:all=1," if s.get("silence_before") else ""
+            graph.append(f"[{n}:a:0]{fmt},{wait}apad,atrim=duration={length},asetpts=PTS-STARTPTS[s{i}]")
             n += 1
         else:
             graph.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={length},{fmt}[s{i}]")
@@ -421,6 +430,18 @@ text-wrap:balance}}</style><p>{lines}</p></html>"""
 
 # ---------- rendering ----------
 
+def render_overlay(chrome, scene, w, h, scale, work):
+    page, out = os.path.join(work, "text.html"), os.path.join(work, "text.png")
+    with open(page, "w", encoding="utf-8") as f:
+        f.write(overlay_html(scene["text"], w, h))
+    chrome.open(page, w, h, scale, scene)
+    chrome.call("Emulation.setDefaultBackgroundColorOverride", color=dict(r=0, g=0, b=0, a=0))
+    with open(out, "wb") as f:
+        f.write(chrome.shot())
+    chrome.call("Emulation.setDefaultBackgroundColorOverride")
+    return out
+
+
 def render_code(chrome, scene, frames, project, fps, scale, out, draft):
     """Returns (frames captured, estimated seconds for the full render; 0 when this is the full render).
     A frame that does not change is captured once and repeated."""
@@ -464,17 +485,18 @@ def render_code(chrome, scene, frames, project, fps, scale, out, draft):
     return captured, full_frames * max(captured / frames * per_capture, per_encode)
 
 
-def sheet_cmd(video, counts, out):
-    """One row of three stills per scene (start, middle, end), or one still per scene in a long video."""
-    few = len(counts) <= 8
+def sheet_cmd(video, counts, out, w, h):
+    """Three stills per scene (start, middle, end) side by side, in as many columns as keep the sheet near a square."""
     picks, start = set(), 0
     for c in counts:
-        picks |= {start + c // 6, start + c // 2, start + c - 1} if few else {start + c * 5 // 6}
+        picks |= {start + c // 6, start + c // 2, start + c - 1}
         start += c
-    cols = 3 if few else 5
+    rows = lambda cols: -(-len(picks) // cols)
+    cols = min((3, 6, 9, 12), key=lambda c: max(c * w, rows(c) * h))
+    cell = min(480, 2400 * max(w, h) // max(cols * w, rows(cols) * h))
     # shortcut: a scene under 3 draft frames (0.3 s) gives fewer stills and shifts the grid
     graph = ("select='" + "+".join(f"eq(n\\,{f})" for f in sorted(picks)) + "',"
-             f"scale=480:480:force_original_aspect_ratio=decrease,tile={cols}x{-(-len(picks) // cols)}:padding=8:margin=8")
+             f"scale={cell}:{cell}:force_original_aspect_ratio=decrease,tile={cols}x{rows(cols)}:padding=8:margin=8")
     return ["ffmpeg", "-v", "error", "-y", "-i", video, "-vf", graph, "-frames:v", "1", "-update", "1", out]
 
 
@@ -520,16 +542,7 @@ def render(scenes_file, out, draft, force):
                         note = f"{captured} لقطة مختلفة من {c}"
                         estimate += seconds
                     else:
-                        overlay = None
-                        if s["text"]:
-                            page, overlay = os.path.join(work, f"{n}.html"), os.path.join(work, f"{n}.png")
-                            with open(page, "w", encoding="utf-8") as f:
-                                f.write(overlay_html(s["text"], w, h))
-                            chrome.open(page, w, h, scale, s)
-                            chrome.call("Emulation.setDefaultBackgroundColorOverride", color=dict(r=0, g=0, b=0, a=0))
-                            with open(overlay, "wb") as f:
-                                f.write(chrome.shot())
-                            chrome.call("Emulation.setDefaultBackgroundColorOverride")
+                        overlay = render_overlay(chrome, s, w, h, scale, work) if s["text"] else None
                         run(media_cmd(s, c, ow, oh, fps, overlay, seg, draft))
                         note = os.path.basename(s["src"])
                         if draft:
@@ -545,7 +558,7 @@ def render(scenes_file, out, draft, force):
         run(join_cmd(project, counts, fps, os.path.join(work, "list.txt"), part))
         if draft:
             tmp_sheet = os.path.join(work, "sheet.png")
-            run(sheet_cmd(part, counts, tmp_sheet))
+            run(sheet_cmd(part, counts, tmp_sheet, w, h))
             shutil.move(tmp_sheet, sheet)
         os.replace(part, out)
     finally:
@@ -562,6 +575,51 @@ def render(scenes_file, out, draft, force):
         # two seconds cover starting Chrome and the final join
         m, sec = divmod(round(estimate + 2), 60)
         print(f"الوقت المتوقع للنسخة الكاملة على هذا الجهاز: حوالي {f'{m} د و' if m else ''}{sec} ث")
+
+
+def locate(counts, frame):
+    """(scene index, frame inside that scene) for a frame of the whole film."""
+    for i, c in enumerate(counts):
+        if frame < c:
+            return i, frame
+        frame -= c
+    raise VideoError(f"الفيديو أقصر من ذلك: طوله {sum(counts)} إطارا.")
+
+
+def stills(scenes_file, times, out, force):
+    """Full-size PNG frames, the same frames that the full render makes at these seconds."""
+    need("ffmpeg")
+    project = load(scenes_file)
+    w, h, fps = project["w"], project["h"], project["fps"]
+    counts = frame_counts([s["duration"] for s in project["scenes"]], fps)
+    if min(times) < 0:
+        raise VideoError("الثواني في --at يجب أن تكون موجبة.")
+    spots = [(t, *locate(counts, int(t * fps + 1e-6))) for t in times]
+    os.makedirs(out, exist_ok=True)
+    paths = [os.path.join(out, f"still-{t:07.2f}.png") for t in times]
+    for path in paths:
+        check_out(path, project, scenes_file, force)
+    with tempfile.TemporaryDirectory(prefix="ytar-video-") as work:
+        chrome = Chrome() if any(s["type"] == "code" or s["text"] for s in project["scenes"]) else None
+        try:
+            for path, (t, i, frame) in zip(paths, spots):
+                s = project["scenes"][i]
+                if s["type"] == "code":
+                    chrome.open(s["src"], w, h, 1, s)
+                    chrome.at(0)
+                    chrome.at(frame / fps)
+                    with open(path, "wb") as f:
+                        f.write(chrome.shot())
+                else:
+                    overlay = render_overlay(chrome, s, w, h, 1, work) if s["text"] else None
+                    skip = max(0, frame - fps)  # one second before the frame is enough for the text to fade in
+                    seg = os.path.join(work, "seg.mp4")
+                    run(media_cmd(dict(s, **{"from": s["from"] + skip / fps}), frame - skip + 1, w, h, fps, overlay, seg, False))
+                    run(["ffmpeg", "-v", "error", "-y", "-i", seg, "-vf", f"select=eq(n\\,{frame - skip})", "-frames:v", "1", "-update", "1", path])
+                print(f"{os.path.abspath(path)}  (المشهد {i + 1}، {w}x{h})")
+        finally:
+            if chrome:
+                chrome.close()
 
 
 def show_probe(path):
@@ -595,11 +653,18 @@ def main(argv=None):
         c.add_argument("scenes")
         c.add_argument("--out", required=True)
         c.add_argument("--force", action="store_true", help="استبدل الناتج إن كان موجودا")
+    c = sub.add_parser("still", help="صور بالمقاس الكامل")
+    c.add_argument("scenes")
+    c.add_argument("--at", nargs="+", type=float, required=True, help="ثوانٍ من أول الفيديو")
+    c.add_argument("--out", required=True, help="مجلد الصور")
+    c.add_argument("--force", action="store_true", help="استبدل الصور الموجودة")
     try:
         a = ap.parse_args(argv)
         if a.cmd == "probe":
             for f in a.files:
                 show_probe(f)
+        elif a.cmd == "still":
+            stills(a.scenes, a.at, a.out, a.force)
         else:
             render(a.scenes, a.out, a.cmd == "draft", a.force)
     except VideoError as e:

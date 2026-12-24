@@ -16,6 +16,8 @@ python3 ~/.claude/skills/yt-sources-ar/ayah.py check script.txt                 
 python3 ~/.claude/skills/yt-sources-ar/ayah.py check script.txt --surah الكهف   # إن لم يُذكر اسم السورة
 python3 ~/.claude/skills/yt-sources-ar/ayah.py find "ربنا آتنا من لدنك رحمة"     # أين وردت؟
 python3 ~/.claude/skills/yt-sources-ar/ayah.py get 18:9-26                      # نص الآيات
+python3 ~/.claude/skills/yt-sources-ar/ayah.py get 18:25 --part "ثَلَاثَ مِائَةٍ سِنِينَ"  # جزء متصل، يُرفض إن خالف حرفًا أو حركة
+python3 ~/.claude/skills/yt-sources-ar/ayah.py compare scenes.json              # آيات الفيديو على الشاشة، أو scene.html
 ```
 
 الأداة تعمل بلا إنترنت، وتقارن بنص مشروع تنزيل (tanzil.net). التفاصيل في `SOURCES.md`.

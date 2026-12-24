@@ -47,6 +47,13 @@ class Scenes(Base):
                        {"type": "clip", "src": "clip.mp4", "from": 1.5}])
         self.assertEqual([s["duration"] for s in p["scenes"]], [2.4, 4.5])
 
+    def test_silence_around_voice(self):
+        code = {"type": "code", "src": "a.html", "voice": "voice.wav", "silence_before": 0.3, "silence_after": 0.5}
+        self.assertAlmostEqual(self.load([code])["scenes"][0]["duration"], 3.2)
+        self.bad("سينقطع الكلام", [dict(code, duration=2.8)])
+        self.bad("silence_after", [dict(code, silence_after=-1)])
+        self.bad("silence_before", [{"type": "code", "src": "a.html", "duration": 2, "silence_before": 1}])
+
     def test_errors(self):
         code = {"type": "code", "src": "a.html", "duration": 2}
         clip = {"type": "clip", "src": "clip.mp4"}
@@ -79,6 +86,17 @@ class Timing(unittest.TestCase):
         self.assertEqual(sum(counts), 3030)
         self.assertLessEqual(max(counts) - min(counts), 1)
 
+    def test_locate(self):
+        self.assertEqual([video.locate([3, 2], f) for f in (0, 2, 3, 4)], [(0, 0), (0, 2), (1, 0), (1, 1)])
+        with self.assertRaises(video.VideoError):
+            video.locate([3, 2], 5)
+
+    def test_sheet_has_three_stills_per_scene(self):
+        for scenes, w, h, tile in ((3, 1920, 1080, "tile=3x3"), (9, 1080, 1920, "tile=6x5"), (30, 1080, 1920, "tile=12x8")):
+            graph = video.sheet_cmd("v", [10] * scenes, "o", w, h)[7]
+            self.assertEqual(graph.count("eq("), scenes * 3)
+            self.assertIn(tile, graph)
+
     def test_every_scene_gets_a_frame(self):
         self.assertEqual(video.frame_counts([0.01, 1], 10), [1, 9])
 
@@ -107,6 +125,13 @@ class Args(Base):
         graph = cmd[cmd.index("-filter_complex") + 1]
         for part in ("[1:a:0]", "[2:a:0]", "[3:a:0]", "concat=n=3", "amix=inputs=2", "volume=0.2"):
             self.assertIn(part, graph)
+
+    def test_silence_before_delays_only_its_scene(self):
+        p = {"scenes": [{"voice": "a", "silence_before": 0.3}, {"voice": "b", "silence_before": 0}]}
+        graph = video.join_cmd(p, [30, 30], 30, "l", "o.mp4")
+        graph = graph[graph.index("-filter_complex") + 1]
+        self.assertEqual(graph.count("adelay"), 1)
+        self.assertIn("adelay=300:all=1,apad", graph)
 
     def test_output_protection(self):
         p = {"scenes": [{"src": self.path("clip.mp4")}]}
@@ -153,6 +178,27 @@ class Cli(Base):
         self.assertAlmostEqual(info["duration"], 6, places=1)
         self.assertEqual((info["video"]["w"], info["video"]["h"]), (640, 360))
         self.assertTrue(os.path.getsize(self.path("d.png")) > 10000)
+
+    @unittest.skipUnless(HAS_FFMPEG and HAS_CHROME, "ffmpeg أو Chrome غير موجود")
+    def test_stills_are_full_size(self):
+        video.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=red:s=320x180:r=25:d=3", self.path("clip.mp4")])
+        with open(self.path("a.html"), "w") as f:
+            f.write("<style>body{background:#00f}</style>")
+        with open(self.path("scenes.json"), "w") as f:
+            json.dump({"size": "640x360", "scenes": [{"type": "code", "src": "a.html", "duration": 1},
+                                                     {"type": "clip", "src": "clip.mp4", "text": "نص"}]}, f)
+        args = ("still", self.path("scenes.json"), "--out", self.path("s"), "--at")
+        self.assertEqual(self.run_cli(*args, "0.5", "3"), (0, ""))
+        colours = []
+        for name in ("still-0000.50.png", "still-0003.00.png"):
+            info = video.probe(os.path.join(self.dir, "s", name))["video"]
+            self.assertEqual((info["w"], info["h"]), (640, 360))
+            colours.append(video.run(["ffmpeg", "-v", "error", "-i", os.path.join(self.dir, "s", name), "-vf", "crop=2:2:0:0,scale=1:1",
+                                      "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]).stdout)
+        self.assertGreater(colours[0][2], 200)
+        self.assertGreater(colours[1][0], 200)
+        self.assertEqual(self.run_cli(*args, "0.5")[0], 1)  # never overwrites without --force
+        self.assertEqual(self.run_cli(*args, "9")[0], 1)
 
     @unittest.skipUnless(HAS_FFMPEG and HAS_CHROME, "ffmpeg أو Chrome غير موجود")
     def test_broken_scene_stops_and_leaves_nothing(self):

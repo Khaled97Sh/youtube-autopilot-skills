@@ -7,7 +7,7 @@
 يرسل النص إلى خدمة Gemini من Google. المفتاح من المتغير GEMINI_API_KEY أو من الملف ~/.config/gemini/api_key
 لا يقرأ القرآن: النص الذي فيه ﴿ ﴾ مرفوض، والتلاوة تكون بصوت قارئ حقيقي.
 """
-import argparse, array, base64, json, os, re, sys, urllib.error, urllib.request, wave
+import argparse, base64, io, json, os, re, sys, urllib.error, urllib.request, wave
 
 MODEL = "gemini-3.8-flash-lite-tts"
 URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
@@ -37,7 +37,7 @@ def api_key():
 
 
 def fetch(body, model):
-    """(pcm bytes, sample rate)"""
+    """The bytes of a WAV file."""
     req = urllib.request.Request(URL.format(model), json.dumps(body).encode(),
                                  {"Content-Type": "application/json", "x-goog-api-key": api_key()})
     try:
@@ -53,34 +53,21 @@ def fetch(body, model):
         part = next(p["inlineData"] for p in data["candidates"][0]["content"]["parts"] if "inlineData" in p)
     except (KeyError, IndexError, StopIteration):
         sys.exit("لم يرجع Gemini صوتًا. أعد المحاولة أو قصّر النص.")
-    rate = re.search(r"rate=(\d+)", part.get("mimeType", ""))
-    return base64.b64decode(part["data"]), int(rate.group(1)) if rate else 24000
+    return as_wav(base64.b64decode(part["data"]), part.get("mimeType", ""))
 
 
-def cut_burst(pcm, rate):
-    """(pcm, seconds removed). Gemini often ends a clip with a loud hiss that runs into the last sample.
-
-    Real speech dies away before the file ends, so only a clip that is still loud at its end is cut.
-    shortcut: a burst over 0.4 s or one joined to the last word is left in; listen to every clip.
-    """
-    s, n = array.array("h", pcm[:len(pcm) // 2 * 2]), rate // 100
-    level = [(sum(x * x for x in s[i:i + n]) / n) ** 0.5 for i in range(0, len(s) - n + 1, n)]
-    if len(level) < 60:
-        return pcm, 0.0
-    tail = max(level[-15:])
-    if level[-1] < 0.3 * tail or tail < 1.2 * max(level[:-40]):
-        return pcm, 0.0
-    # the burst dips in the middle, so look for where it starts, not for the last quiet moment
-    first = len(level) - 40
-    i = next(k for k in range(first, len(level)) if level[k] > 0.5 * tail)
-    while i > first and level[i] > 0.1 * tail:
-        i -= 1
-    if level[i] > 0.1 * tail:
-        return pcm, 0.0
-    keep = s[:i * n]
-    for k in range(min(n, len(keep))):  # 10 ms fade, so the cut does not click
-        keep[-1 - k] = keep[-1 - k] * k // n
-    return keep.tobytes(), (len(s) - len(keep)) / rate
+def as_wav(data, mime):
+    """Gemini sends a whole WAV file, or bare 16-bit samples. A WAV is kept as it came: its header and the C2PA chunk
+    after the sound (Google's "made with AI" mark) are heard as a click and a loud hiss if treated as samples."""
+    if data[:4] == b"RIFF":
+        return data
+    rate, out = re.search(r"rate=(\d+)", mime), io.BytesIO()
+    with wave.open(out, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(int(rate.group(1)) if rate else 24000)
+        w.writeframes(data)
+    return out.getvalue()
 
 
 def main():
@@ -99,15 +86,13 @@ def main():
             body = payload(f.read(), a.voice, a.style)
     except (OSError, ValueError) as e:
         sys.exit(f"خطأ: {e}")
-    pcm, rate = fetch(body, a.model)
-    pcm, cut = cut_burst(pcm, rate)
+    data = fetch(body, a.model)
+    with wave.open(io.BytesIO(data)) as w:
+        seconds = w.getnframes() / w.getframerate()
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
-    with wave.open(a.out, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(rate)
-        w.writeframes(pcm)
-    print(f"{a.out}  {len(pcm) / 2 / rate:.1f} ثانية  {a.voice}" + (f"  (حُذفت خشخشة {cut:.2f} ثانية من النهاية)" if cut else ""))
+    with open(a.out, "wb") as f:
+        f.write(data)
+    print(f"{a.out}  {seconds:.1f} ثانية  {a.voice}")
 
 
 if __name__ == "__main__":
