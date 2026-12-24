@@ -4,7 +4,7 @@ Approved by Khaled 2026-12-24. Arabic edition of Jake Schincariol's youtube-agen
 with text handling from neel-youtube-skills by Youssef SaKran (MIT).
 
 ## Goal
-14 Claude Code skills for running an Arabic YouTube channel. Order: build, test on real Arabic data,
+15 Claude Code skills for running an Arabic YouTube channel. Order: build, test on real Arabic data,
 Khaled reviews the Arabic by ear, he says yes, publish on GitHub, then he starts his own channel with it.
 
 ## Approaches considered
@@ -22,8 +22,9 @@ Khaled reviews the Arabic by ear, he says yes, publish on GitHub, then he starts
 - If the voice file is missing: offer to make it from three of the user's videos or a few questions, and
   carry on in simple فصحى if they decline. Never block on it.
 - Never invent a number, result or source.
-- The skill never publishes or uploads. It ends with a copyable block and the question: ننشره أم نعدّله؟ (or نعتمده أم نعدّله؟ when the output is not something to publish)
-- Tools: Python 3 standard library only, no network (except voice.py, which calls Gemini), user-facing output in Arabic, `--json` where the
+- No skill publishes or uploads, except yt-publish-ar, which uploads one video only after the user approves that exact
+  video, title and time (private by default). Every other skill ends with a copyable block and the question: ننشره أم نعدّله؟ (or نعتمده أم نعدّله؟ when the output is not something to publish)
+- Tools: Python 3 standard library only, no network (except voice.py, which calls Gemini, and publish.py, which calls Google sign-in and the YouTube API), user-facing output in Arabic, `--json` where the
   original has it, a clear Arabic error for missing files or bad flags. Read files as utf-8-sig.
 - Shared code is `skills/yt-script-ar/ytar.py`. Tools elsewhere import it through
   `os.path.join(HERE, "..", "yt-script-ar")`. Do not copy word lists; reuse it.

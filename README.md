@@ -2,10 +2,11 @@
 
 **[العربية في الأسفل](#arabic)**
 
-Fourteen Claude Code skills for running an **Arabic** YouTube channel, from the idea to the script, voice, video and title, and
+Fifteen Claude Code skills for running an **Arabic** YouTube channel, from the idea to the script, voice, video and title, and
 then to where viewers leave. Free and open source. Everything they write is in Arabic: simple فصحى, Levantine, Egyptian or Gulf.
 
-**Nothing is published without you.** The skills write and prepare. You upload.
+**Nothing is published without you.** The skills write and prepare. You upload by hand, or approve each video before
+`/yt-publish-ar` uploads it.
 
 | Command | What it does |
 |---|---|
@@ -20,6 +21,7 @@ then to where viewers leave. Free and open source. Everything they write is in A
 | `/yt-seo-ar` | Description, tags and the words Arabs really search for |
 | `/yt-chapters-ar` | Chapters, checked against YouTube's rules |
 | `/yt-shorts-ar` | Shorts from a long video |
+| `/yt-publish-ar` | Prepares the upload for YouTube Studio, or uploads and schedules it after you approve that video |
 | `/yt-comment-ar` | Replies in the commenter's own dialect |
 | `/yt-retention-ar` | Where people leave, and what you were saying |
 | `/yt-audit-ar` | A full channel check that ends in one fix |
@@ -51,6 +53,7 @@ computer.
 
 - Python 3 for the tools, with no extra packages.
 - For video: `ffmpeg` and Chrome or Chromium. Tested on macOS only. It does not work on Windows and is untested on Linux.
+- For automatic upload (optional): your own Google Cloud project. Setup steps are in the skill.
 - For generated voice: a Gemini key. Your script text is sent to Google, and the free plan has a small daily limit.
 
 ## What we tested, and what failed
@@ -62,7 +65,8 @@ removed them:**
 - **Titles:** on 380 real titles it did no better than a coin flip (0.48, where 0.50 is chance).
 
 Both tools now give notes to review, not a number. The sample had no فصحى channel, and most transcripts were automatic captions.
-Not tested yet: a real YouTube Studio retention export, or real phone footage.
+Not tested yet: a real YouTube Studio retention export, real phone footage, or a real upload with `/yt-publish-ar`
+(tested only against a local fake server).
 
 ## Quran and hadith
 
@@ -87,10 +91,10 @@ An independent project, not affiliated with YouTube, Google or Anthropic.
 
 # مهارات يوتيوب بالعربي لـ Claude
 
-أربع عشرة مهارة لـ Claude Code تساعدك على إدارة قناة يوتيوب عربية: من الفكرة إلى السكريبت والصوت والفيديو والعنوان، ثم فهم
+خمس عشرة مهارة لـ Claude Code تساعدك على إدارة قناة يوتيوب عربية: من الفكرة إلى السكريبت والصوت والفيديو والعنوان، ثم فهم
 أين يخرج المشاهد. مجانية ومفتوحة المصدر.
 
-**لا شيء يُنشر من دونك.** المهارات تكتب وتجهّز، والنشر بيدك.
+**لا شيء يُنشر من دونك.** المهارات تكتب وتجهّز. ترفع الفيديو بيدك، أو توافق على كل فيديو قبل أن ترفعه `/yt-publish-ar`.
 
 ## المهارات
 
@@ -107,6 +111,7 @@ An independent project, not affiliated with YouTube, Google or Anthropic.
 | `/yt-seo-ar` | الوصف والوسوم وكلمات البحث كما يكتبها العرب |
 | `/yt-chapters-ar` | فصول الفيديو، مع فحص شروط يوتيوب |
 | `/yt-shorts-ar` | مقاطع قصيرة من فيديو طويل |
+| `/yt-publish-ar` | تجهيز الفيديو للرفع من YouTube Studio، أو رفعه وجدولته بعد موافقتك عليه |
 | `/yt-comment-ar` | ردود على التعليقات بلهجة المعلّق |
 | `/yt-retention-ar` | أين يخرج الناس، وماذا كنت تقول عندها |
 | `/yt-audit-ar` | فحص القناة كلها، ثم إصلاح واحد تبدأ به |
@@ -147,6 +152,7 @@ cp -n youtube-agent-skill-ar/templates/voice-ar.md ~/.claude/youtube/voice-ar.md
 
 - Python 3 لكل الأدوات، بلا أي مكتبة إضافية.
 - للفيديو: `ffmpeg` وChrome أو Chromium. جرّبناه على ماك فقط. لا يعمل على ويندوز، ولم نجرّبه على لينكس.
+- للرفع الآلي (اختياري): مشروع خاص بك في Google Cloud، وخطواته في المهارة.
 - للصوت المولّد: مفتاح Gemini. نص السكريبت يُرسل عندها إلى Google، وللخطة المجانية حد يومي صغير.
 
 ## الفيديو: ثلاث طرق
@@ -164,7 +170,8 @@ cp -n youtube-agent-skill-ar/templates/voice-ar.md ~/.claude/youtube/voice-ar.md
 
 الأداتان الآن تعطيان ملاحظات تراجعها بنفسك، بلا رقم. لم يكن في العينة قناة بالفصحى، وأغلب النصوص من الترجمة التلقائية.
 
-لم نجرّب بعد: ملف احتفاظ حقيقيًا من YouTube Studio، ولا تصويرًا حقيقيًا من هاتف.
+لم نجرّب بعد: ملف احتفاظ حقيقيًا من YouTube Studio، ولا تصويرًا حقيقيًا من هاتف، ولا رفعًا حقيقيًا بـ `/yt-publish-ar`
+(جرّبناها على خادم محلي وهمي فقط).
 
 ## القرآن والحديث
 
