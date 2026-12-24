@@ -4,7 +4,7 @@ Approved by Khaled 2026-12-24. Arabic edition of Jake Schincariol's youtube-agen
 with text handling from neel-youtube-skills by Youssef SaKran (MIT).
 
 ## Goal
-12 Claude Code skills for running an Arabic YouTube channel. Order: build, test on real Arabic data,
+14 Claude Code skills for running an Arabic YouTube channel. Order: build, test on real Arabic data,
 Khaled reviews the Arabic by ear, he says yes, publish on GitHub, then he starts his own channel with it.
 
 ## Approaches considered
@@ -23,7 +23,7 @@ Khaled reviews the Arabic by ear, he says yes, publish on GitHub, then he starts
   carry on in simple فصحى if they decline. Never block on it.
 - Never invent a number, result or source.
 - The skill never publishes or uploads. It ends with a copyable block and the question: ننشره أم نعدّله؟ (or نعتمده أم نعدّله؟ when the output is not something to publish)
-- Tools: Python 3 standard library only, no network, user-facing output in Arabic, `--json` where the
+- Tools: Python 3 standard library only, no network (except voice.py, which calls Gemini), user-facing output in Arabic, `--json` where the
   original has it, a clear Arabic error for missing files or bad flags. Read files as utf-8-sig.
 - Shared code is `skills/yt-script-ar/ytar.py`. Tools elsewhere import it through
   `os.path.join(HERE, "..", "yt-script-ar")`. Do not copy word lists; reuse it.
@@ -32,7 +32,7 @@ Khaled reviews the Arabic by ear, he says yes, publish on GitHub, then he starts
 - No private data: no user names, local home paths, tokens, or third-party transcripts in the repo.
 
 ## Skills
-script, package, edit, comment, plan, viral, retention, shorts, seo, chapters, audit, video.
+script, package, edit, comment, plan, viral, retention, shorts, seo, chapters, audit, video, voice, sources.
 
 `yt-video-ar` turns an approved script into a video by one of three routes, chosen by the user:
 A) Claude builds it with code, B) the user generates clips in an outside tool from prompts Claude writes,
