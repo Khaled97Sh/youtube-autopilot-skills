@@ -13,6 +13,7 @@ class Auto(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
+        self.slow, self.fixes, self.size = [], [], None
         self.uploads, self.said, self.result, self.scene = [], [], dict(GOOD), {"type": "code", "text": "نص", "src": "a.html"}
         for name, value in (("ROOT", tmp.name), ("PLIST", tmp.name + "/x.plist"), ("make", self.make),
                             ("tell", self.said.append), ("channel_videos", lambda url: [])):
@@ -20,12 +21,13 @@ class Auto(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
         for obj, name, value in ((auto.video, "main", self.render), (auto.video, "probe", lambda p: INFO),
-                                 (auto.publish, "upload", self.upload)):
+                                 (auto.publish, "upload", self.upload),
+                                 (auto.pace, "problems", lambda *a: self.slow.pop(0) if self.slow else [])):
             p = mock.patch.object(obj, name, value)
             p.start()
             self.addCleanup(p.stop)
         self.cli("init", "--channel", "https://www.youtube.com/@test", "--lang", "en", "--voice", "gemini", "--approval",
-                 "first2", "--publish-at", "18:00", "--run-at", "10:00", "--made-for-kids", "no", "--synthetic", "yes")
+                 "first2", "--format", "short", "--publish-at", "18:00", "--run-at", "10:00", "--made-for-kids", "no", "--synthetic", "yes")
 
     def cli(self, *args):
         out = io.StringIO()
@@ -33,7 +35,8 @@ class Auto(unittest.TestCase):
             auto.main(list(args))
         return out.getvalue()
 
-    def make(self, vid):
+    def make(self, vid, fix=""):
+        self.fixes.append(fix)
         folder = auto.path("videos", vid)
         for d in ("text", "voice"):
             os.makedirs(os.path.join(folder, d), exist_ok=True)
@@ -41,7 +44,9 @@ class Auto(unittest.TestCase):
             f.write("one two three four five six seven eight")
         open(os.path.join(folder, "voice", "1.wav"), "w").close()
         open(os.path.join(folder, "a.html"), "w").close()
-        auto.publish.write_json(os.path.join(folder, "scenes.json"), {"scenes": [{**self.scene, "voice": "voice/1.wav"}]})
+        auto.publish.write_json(os.path.join(folder, "scenes.json"), {
+            "size": self.size or auto.SIZE[auto.state()["videos"][vid]["format"]],
+            "scenes": [{**self.scene, "voice": "voice/1.wav"}]})
         # Claude tries to choose what only the owner may choose
         auto.publish.write_json(os.path.join(folder, "video.json"), {
             "file": "other.mp4", "title": "T", "description": "D", "privacy": "public", "madeForKids": True})
@@ -125,6 +130,24 @@ class Auto(unittest.TestCase):
         with mock.patch.object(auto.video, "probe", lambda p: {**INFO, "duration": 1.0}):
             self.blocked()
 
+    def test_slow_video_is_fixed_once_then_stopped(self):
+        self.slow = [["frozen"]]
+        self.cli("run")
+        self.assertEqual((self.videos()[self.last()]["status"], len(self.fixes)), ("waiting", 2))
+        self.assertIn("frozen", self.fixes[1])
+        self.cli("reject", self.last(), "x")
+        self.slow = [["frozen"], ["frozen"]]
+        self.blocked()
+
+    def test_next_videos_take_the_chosen_format_then_the_default(self):
+        self.cli("next", "long", "short")
+        for _ in range(3):
+            self.cli("run")
+            self.cli("reject", self.last(), "x")
+        self.assertEqual([v["format"] for v in self.videos().values()], ["long", "short", "short"])
+        self.size = "1920x1080"  # a horizontal video where a reel was asked for
+        self.blocked()
+
     def test_ayah(self):
         ok = auto.ayah.texts()[0].ayat[(18, 25)]
         self.scene = {**self.scene, "text": ok, "ayah": "18:25"}
@@ -158,13 +181,15 @@ class Command(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root, mock.patch.object(auto, "ROOT", root), \
                 mock.patch.object(auto, "copy_skills"), mock.patch.object(auto.subprocess, "run") as run:
             auto.save("config.json", {"lang": "ar", "voice": "gemini", "voiceName": "Charon"})
+            auto.update("v", format="long", status="making")
             os.makedirs(auto.path("videos", "v"))
             run.return_value = mock.Mock(returncode=0, stdout="", stderr="")
             with self.assertRaises(auto.publish.PublishError):  # Claude left no result.json
                 auto.make("v")
             cmd = run.call_args[0][0]
+            self.assertIn("1920x1080", cmd[cmd.index("-p") + 1])
             allowed = cmd[cmd.index("--allowedTools") + 1:]
-            self.assertFalse([x for x in allowed if "publish" in x or "auto" in x or x == "Bash"])
+            self.assertFalse([x for x in allowed if "publish" in x or "auto.py" in x or x == "Bash"])
             self.assertEqual([x for x in allowed if x.startswith("Edit")], ["Edit(./videos/v/**)"])
             self.assertEqual(cmd[cmd.index("--permission-mode") + 1], "dontAsk")
 

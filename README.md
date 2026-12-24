@@ -12,6 +12,8 @@ The Arabic ones write in simple فصحى, Levantine, Egyptian or Gulf.
 script, sources, voice, scenes, title, upload and schedule.
 
 - **You choose the control:** it asks before every video, or publishes by itself after you approve the first two.
+- **Format:** long 16:9 or a 9:16 Short. It asks you for the next videos.
+- **Hook and pace:** a hook within 4 seconds, quick speech, and no frozen picture. A slow video is sent back once, then stopped.
 - **Voice:** generated, or your own recordings.
 - **Checks before any upload:** a source for every claim, ayat letter by letter, voice clips that were cut. If one fails, nothing
   is uploaded and you get a notification.
@@ -129,6 +131,8 @@ An independent project, not affiliated with YouTube, Google or Anthropic.
 والعنوان والرفع والجدولة.
 
 - **أنت تختار:** تسألك قبل كل فيديو، أو تنشر وحدها بعد أن توافق على أول فيديوهين.
+- **الشكل:** فيديو طويل 16:9 أو ريلز/شورتس 9:16، ويسألك عن الفيديوهات القادمة.
+- **الهوك والسرعة:** هوك في أول 4 ثوانٍ، وكلام سريع، ولا صورة جامدة. الفيديو البطيء يُعاد مرة، ثم يُوقف.
 - **الصوت:** مولّد، أو تسجيلك بصوتك.
 - **فحص قبل الرفع:** مصدر لكل معلومة، والآيات حرفًا بحرف، والمقاطع الصوتية المقطوعة. إن فشل فحص فلا يُرفع شيء ويصلك تنبيه.
 - **إذن محدود:** ترفع وتجدول فقط. لا تحذف فيديوهاتك ولا تعدّلها.
