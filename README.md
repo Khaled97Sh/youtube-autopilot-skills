@@ -1,4 +1,4 @@
-# YouTube skills for Claude, in Arabic and English
+# YouTube Autopilot Skills for Claude
 
 **[العربية في الأسفل](#arabic)**
 
@@ -53,7 +53,7 @@ Add `-ar` for Arabic.
 Paste this into Claude Code:
 
 ```
-https://github.com/Khaled97Sh/youtube-agent-skill-ar
+https://github.com/Khaled97Sh/youtube-autopilot-skills
 
 Install these skills, then confirm /yt-auto and /yt-script-ar work.
 ```
@@ -61,10 +61,10 @@ Install these skills, then confirm /yt-auto and /yt-script-ar work.
 Or do it yourself:
 
 ```bash
-git clone https://github.com/Khaled97Sh/youtube-agent-skill-ar.git
+git clone https://github.com/Khaled97Sh/youtube-autopilot-skills.git
 mkdir -p ~/.claude/skills ~/.claude/youtube
-cp -r youtube-agent-skill-ar/skills/yt-* ~/.claude/skills/
-cp -n youtube-agent-skill-ar/templates/voice*.md ~/.claude/youtube/
+cp -r youtube-autopilot-skills/skills/yt-* ~/.claude/skills/
+cp -n youtube-autopilot-skills/templates/voice*.md ~/.claude/youtube/
 ```
 
 Copy all the folders together, because some tools use each other, then
@@ -120,7 +120,7 @@ An independent project, not affiliated with YouTube, Google or Anthropic.
 
 <div dir="rtl">
 
-# مهارات يوتيوب لـ Claude، بالعربية والإنجليزية
+# مهارات يوتيوب التلقائية لـ Claude
 
 ست عشرة مهارة لـ Claude Code تساعدك على إدارة قناتك على يوتيوب: من الفكرة إلى السكريبت والصوت والفيديو والعنوان والرفع، ثم فهم
 أين يخرج المشاهد. كل مهارة **بالعربية** (`/yt-script-ar`) و**بالإنجليزية** (`/yt-script`). مجانية ومفتوحة المصدر.
@@ -171,7 +171,7 @@ An independent project, not affiliated with YouTube, Google or Anthropic.
 </div>
 
 ```
-https://github.com/Khaled97Sh/youtube-agent-skill-ar
+https://github.com/Khaled97Sh/youtube-autopilot-skills
 
 ثبّت هذه المهارات، ثم تأكد أن /yt-script-ar يعمل.
 ```
@@ -183,10 +183,10 @@ https://github.com/Khaled97Sh/youtube-agent-skill-ar
 </div>
 
 ```bash
-git clone https://github.com/Khaled97Sh/youtube-agent-skill-ar.git
+git clone https://github.com/Khaled97Sh/youtube-autopilot-skills.git
 mkdir -p ~/.claude/skills ~/.claude/youtube
-cp -r youtube-agent-skill-ar/skills/yt-* ~/.claude/skills/
-cp -n youtube-agent-skill-ar/templates/voice*.md ~/.claude/youtube/
+cp -r youtube-autopilot-skills/skills/yt-* ~/.claude/skills/
+cp -n youtube-autopilot-skills/templates/voice*.md ~/.claude/youtube/
 ```
 
 <div dir="rtl">

@@ -1,4 +1,4 @@
-# youtube-agent-skill-ar: design and build rules
+# youtube-autopilot-skills: design and build rules
 
 Approved by Khaled 2026-12-24. Arabic edition of Jake Schincariol's youtube-agent-skill (MIT),
 with text handling from neel-youtube-skills by Youssef SaKran (MIT).
