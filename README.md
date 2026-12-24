@@ -1,11 +1,94 @@
+# Arabic YouTube skills for Claude
+
+**[العربية في الأسفل](#arabic)**
+
+Fourteen Claude Code skills for running an **Arabic** YouTube channel, from the idea to the script, voice, video and title, and
+then to where viewers leave. Free and open source. Everything they write is in Arabic: simple فصحى, Levantine, Egyptian or Gulf.
+
+**Nothing is published without you.** The skills write and prepare. You upload.
+
+| Command | What it does |
+|---|---|
+| `/yt-plan-ar` | A week or month that fits your hours, aware of your audience's country, Ramadan and Eid |
+| `/yt-viral-ar` | What works in your niche, measured against each channel's own median |
+| `/yt-script-ar` | Five hooks from 21 formulas, then the full script with on-screen notes |
+| `/yt-sources-ar` | Checks Quran quotes, hadith and historical claims before you record |
+| `/yt-voice-ar` | Arabic narration with a Gemini voice |
+| `/yt-video-ar` | Turns the script into a video |
+| `/yt-edit-ar` | Cut list: silences, fillers and retakes |
+| `/yt-package-ar` | Title and thumbnail text together |
+| `/yt-seo-ar` | Description, tags and the words Arabs really search for |
+| `/yt-chapters-ar` | Chapters, checked against YouTube's rules |
+| `/yt-shorts-ar` | Shorts from a long video |
+| `/yt-comment-ar` | Replies in the commenter's own dialect |
+| `/yt-retention-ar` | Where people leave, and what you were saying |
+| `/yt-audit-ar` | A full channel check that ends in one fix |
+
+## Install
+
+Paste this into Claude Code:
+
+```
+https://github.com/Khaled97Sh/youtube-agent-skill-ar
+
+Install these skills, then confirm /yt-script-ar works.
+```
+
+Or do it yourself:
+
+```bash
+git clone https://github.com/Khaled97Sh/youtube-agent-skill-ar.git
+mkdir -p ~/.claude/skills ~/.claude/youtube
+cp -r youtube-agent-skill-ar/skills/yt-* ~/.claude/skills/
+cp -n youtube-agent-skill-ar/templates/voice-ar.md ~/.claude/youtube/voice-ar.md
+```
+
+Copy all the folders together, because some tools use each other, then
+start a new session. Fill in `~/.claude/youtube/voice-ar.md` first: it holds your dialect, words and audience, and stays on your
+computer.
+
+## What you need
+
+- Python 3 for the tools, with no extra packages.
+- For video: `ffmpeg` and Chrome or Chromium. Tested on macOS only. It does not work on Windows and is untested on Linux.
+- For generated voice: a Gemini key. Your script text is sent to Google, and the free plan has a small daily limit.
+
+## What we tested, and what failed
+
+The English original scores hooks and titles. We tested Arabic versions of both scores on real data. **They failed, so we
+removed them:**
+
+- **Hooks:** on 69 real openings from 7 Arabic channels, it called every one weak and scored deliberately bad openings higher.
+- **Titles:** on 380 real titles it did no better than a coin flip (0.48, where 0.50 is chance).
+
+Both tools now give notes to review, not a number. The sample had no فصحى channel, and most transcripts were automatic captions.
+Not tested yet: a real YouTube Studio retention export, or real phone footage.
+
+## Quran and hadith
+
+The Quran text comes unmodified from the [Tanzil Project](https://tanzil.net), and every ayah in a script is compared with it
+letter by letter. The skills do not generate AI recitation. A hadith whose source cannot be opened is marked unverified. This is
+a source check, not a fatwa.
+
+## Credits and licence
+
+- Based on [youtube-agent-skill](https://github.com/Jakeschincariol/youtube-agent-skill) by Jake Schincariol.
+- Arabic text handling adapted from [neel-youtube-skills](https://github.com/YoussefSaKran22/neel-youtube-skills) by Youssef SaKran.
+- Code and text: MIT. The two Quran files are **not** covered by MIT; Tanzil's terms apply, see
+  [`SOURCES.md`](skills/yt-sources-ar/SOURCES.md).
+
+An independent project, not affiliated with YouTube, Google or Anthropic.
+
+---
+
+<a id="arabic"></a>
+
 <div dir="rtl">
 
 # مهارات يوتيوب بالعربي لـ Claude
 
 أربع عشرة مهارة لـ Claude Code تساعدك على إدارة قناة يوتيوب عربية: من الفكرة إلى السكريبت والصوت والفيديو والعنوان، ثم فهم
 أين يخرج المشاهد. مجانية ومفتوحة المصدر.
-
-**[English below](#english)**
 
 **لا شيء يُنشر من دونك.** المهارات تكتب وتجهّز، والنشر بيدك.
 
@@ -100,75 +183,3 @@ cp -n youtube-agent-skill-ar/templates/voice-ar.md ~/.claude/youtube/voice-ar.md
 هذا مشروع مستقل، ولا علاقة له بيوتيوب ولا Google ولا Anthropic.
 
 </div>
-
----
-
-# English
-
-Fourteen Claude Code skills for running an **Arabic** YouTube channel, from the idea to the script, voice, video and title, and
-then to where viewers leave. Free and open source. Everything they write is in Arabic: simple فصحى, Levantine, Egyptian or Gulf.
-
-**Nothing is published without you.** The skills write and prepare. You upload.
-
-| Command | What it does |
-|---|---|
-| `/yt-plan-ar` | A week or month that fits your hours, aware of your audience's country, Ramadan and Eid |
-| `/yt-viral-ar` | What works in your niche, measured against each channel's own median |
-| `/yt-script-ar` | Five hooks from 21 formulas, then the full script with on-screen notes |
-| `/yt-sources-ar` | Checks Quran quotes, hadith and historical claims before you record |
-| `/yt-voice-ar` | Arabic narration with a Gemini voice |
-| `/yt-video-ar` | Turns the script into a video |
-| `/yt-edit-ar` | Cut list: silences, fillers and retakes |
-| `/yt-package-ar` | Title and thumbnail text together |
-| `/yt-seo-ar` | Description, tags and the words Arabs really search for |
-| `/yt-chapters-ar` | Chapters, checked against YouTube's rules |
-| `/yt-shorts-ar` | Shorts from a long video |
-| `/yt-comment-ar` | Replies in the commenter's own dialect |
-| `/yt-retention-ar` | Where people leave, and what you were saying |
-| `/yt-audit-ar` | A full channel check that ends in one fix |
-
-## Install
-
-Paste this into Claude Code:
-
-```
-https://github.com/Khaled97Sh/youtube-agent-skill-ar
-
-Install these skills, then confirm /yt-script-ar works.
-```
-
-Or run the four commands in the Arabic section above. Copy all the folders together, because some tools use each other, then
-start a new session. Fill in `~/.claude/youtube/voice-ar.md` first: it holds your dialect, words and audience, and stays on your
-computer.
-
-## What you need
-
-- Python 3 for the tools, with no extra packages.
-- For video: `ffmpeg` and Chrome or Chromium. Tested on macOS only. It does not work on Windows and is untested on Linux.
-- For generated voice: a Gemini key. Your script text is sent to Google, and the free plan has a small daily limit.
-
-## What we tested, and what failed
-
-The English original scores hooks and titles. We tested Arabic versions of both scores on real data. **They failed, so we
-removed them:**
-
-- **Hooks:** on 69 real openings from 7 Arabic channels, it called every one weak and scored deliberately bad openings higher.
-- **Titles:** on 380 real titles it did no better than a coin flip (0.48, where 0.50 is chance).
-
-Both tools now give notes to review, not a number. The sample had no فصحى channel, and most transcripts were automatic captions.
-Not tested yet: a real YouTube Studio retention export, or real phone footage.
-
-## Quran and hadith
-
-The Quran text comes unmodified from the [Tanzil Project](https://tanzil.net), and every ayah in a script is compared with it
-letter by letter. The skills do not generate AI recitation. A hadith whose source cannot be opened is marked unverified. This is
-a source check, not a fatwa.
-
-## Credits and licence
-
-- Based on [youtube-agent-skill](https://github.com/Jakeschincariol/youtube-agent-skill) by Jake Schincariol.
-- Arabic text handling adapted from [neel-youtube-skills](https://github.com/YoussefSaKran22/neel-youtube-skills) by Youssef SaKran.
-- Code and text: MIT. The two Quran files are **not** covered by MIT; Tanzil's terms apply, see
-  [`SOURCES.md`](skills/yt-sources-ar/SOURCES.md).
-
-An independent project, not affiliated with YouTube, Google or Anthropic.
