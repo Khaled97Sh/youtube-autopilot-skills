@@ -19,7 +19,7 @@ import collections, json, math, os, statistics, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "yt-script-ar"))
-from hookscore import classify, die, read
+from hookcheck import classify, die, read
 
 MIN_VIDEOS, SHOWN = 4, 25
 

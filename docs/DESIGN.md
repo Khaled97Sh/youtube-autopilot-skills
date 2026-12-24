@@ -38,6 +38,15 @@ script, package, edit, comment, plan, viral, retention, shorts, seo, chapters, a
 A) Claude builds it with code, B) the user generates clips in an outside tool from prompts Claude writes,
 C) the user supplies finished footage. Routes can be mixed per scene.
 
-## Honesty about scores
-The hook score is a heuristic. It is tested on about 70 real Arabic hooks. If it cannot separate deliberately
-bad hooks from real ones, the number is removed and it becomes a checklist. README reports the result either way.
+## Scores: tested and removed (2026-12-24)
+Private test set: 69 real hooks (first 15 seconds, 7 Arabic channels, 65 from automatic captions, no فصحى channel),
+20 deliberately bad openings written before scoring, 380 real titles. AUC 0.50 = pure luck.
+- Hook score, high-view against low-view videos of the same channel: 0.64.
+- Hook score, real hooks against bad openings: 0.18 on the full 15 seconds (bad ones scored HIGHER, because real
+  speech is longer than the length band), 0.69 when both are cut to 18 words. All 69 real hooks were rated weak.
+- Title score, titles above against below their channel's median views: 0.48.
+So both numbers were removed. The tools give notes, not scores. Do not bring a number back without a new test.
+
+## Quran text
+No letter or mark of an ayah is ever changed. Ayat are copied from the unmodified Tanzil files through `ayah.py get`,
+never typed, and compared again after they are placed in a script or a scene.

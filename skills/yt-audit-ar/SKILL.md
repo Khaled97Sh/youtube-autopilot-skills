@@ -37,7 +37,7 @@ description: >-
 3. **أول 15 ثانية من آخر ثلاثة فيديوهات:**
 
    ```bash
-   python3 ~/.claude/skills/yt-script-ar/hookscore.py --hook "..."
+   python3 ~/.claude/skills/yt-script-ar/hookcheck.py --hook "..."
    ```
 
    احذر البداية الطويلة: سلام، ثم ترحيب، ثم طلب اشتراك، ثم الموضوع. السلام القصير ليس مشكلة، والمشكلة تأخّر الموضوع.

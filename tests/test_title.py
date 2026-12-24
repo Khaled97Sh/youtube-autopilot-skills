@@ -60,7 +60,8 @@ class Title(unittest.TestCase):
                 f.write("أفضل فيديو رهييييب!!!\n\nخسرت 40% من قناتي\n")
             r = run(path, "--json")
             rows = json.loads(r.stdout)
-            self.assertEqual([x["title"] for x in rows], ["خسرت 40% من قناتي", "أفضل فيديو رهييييب!!!"])
+            self.assertEqual([x["title"] for x in rows], ["أفضل فيديو رهييييب!!!", "خسرت 40% من قناتي"])
+            self.assertNotIn("score", rows[0])
             for bad in ([], ["--bad"], ["--title"], ["--title", " "], [path, "--title", "x"], [d], [path + "x"]):
                 r = run(*bad)
                 self.assertEqual(r.returncode, 1, bad)

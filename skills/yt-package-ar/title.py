@@ -2,12 +2,13 @@
 """title.py - يفحص عنوان الفيديو مع نص الصورة المصغّرة قبل النشر.
 
     python3 title.py --title "..." --thumb "نص الصورة"
-    python3 title.py titles.txt            # عنوان في كل سطر، والنتيجة مرتّبة
+    python3 title.py titles.txt            # عنوان في كل سطر
     python3 title.py --title "..." --json
 
 العنوان والصورة وحدة واحدة: إن كرّرت الصورة كلام العنوان ضاع نصف المساحة.
 الطول: يُقصّ العنوان عند نحو 60 حرفًا في بحث الحاسوب ونحو 40 على الجوال، وهما رقمان تقريبيان.
-أما 100 حرف فهو الحد الأقصى في يوتيوب. الدرجة لترتيب عناوينك فقط، ولا تتوقّع عدد النقرات.
+أما 100 حرف فهو الحد الأقصى في يوتيوب. لا توجد درجة: جرّبناها على 380 عنوانًا حقيقيًا
+فلم تكن أفضل من التخمين. التفاصيل في README.
 """
 # Adapted from youtube-agent-skill by Jake Schincariol (MIT) and neel-youtube-skills by Youssef SaKran (MIT).
 import argparse, json, os, re, sys, unicodedata
@@ -88,13 +89,12 @@ def check(title, thumb=None):
             good.append("كلام الصورة مختلف عن كلام العنوان")
         if len(hs) > THUMB_WORDS:
             issues.append(("thumb-length", f"عدد كلمات الصورة {len(hs)}، والحد الأعلى {THUMB_WORDS}"))
-    score = max(0, min(100, 100 - 14 * len(issues) + 4 * len(good)))
-    return {"title": t, "chars": n, "score": score, "issues": issues, "good": good}
+    return {"title": t, "chars": n, "issues": issues, "good": good}
 
 
 def show(r):
     print(f"\n  «{r['title']}»")
-    print(f"  الطول {r['chars']}   الدرجة {r['score']}/100")
+    print(f"  الطول {r['chars']}")
     for _, m in r["issues"]:
         print(f"    ✗ {m}")
     for m in r["good"]:
@@ -133,7 +133,6 @@ def main():
     rows = [check(x, a.thumb) for x in lines if x.strip()]
     if not rows:
         sys.exit("خطأ: لا يوجد عنوان لفحصه.")
-    rows.sort(key=lambda r: -r["score"])
     if a.json:
         print(json.dumps(rows, ensure_ascii=False, indent=1))
         return
