@@ -5,6 +5,7 @@ sys.path.insert(0, SKILL)
 import hookcheck, ytar
 
 EXAMPLES = ("example", "example_shami", "example_masri", "example_khaleeji")
+NO_SHAMI = {"the-comparison", "the-list", "the-statistic"}  # removed by the owner; the فصحى example is used
 GREETINGS = ("مرحبا يا جماعة، أهلًا وسهلًا فيكم بفيديو جديد على القناة",
              "السلام عليكم ورحمة الله وبركاته، معكم أحمد في فيديو جديد",
              "أهلًا بكم، اليوم سنتحدث عن موضوع رهيب ومذهل جدًا")
@@ -20,18 +21,20 @@ class Formulas(unittest.TestCase):
         self.assertEqual(len({f["id"] for f in hookcheck.FORMULAS}), 21)
         for f in hookcheck.FORMULAS:
             for key in ("name", "name_en", "shape", "fails_when", "match", *EXAMPLES):
+                if key == "example_shami" and f["id"] in NO_SHAMI:
+                    continue
                 self.assertTrue(f.get(key), (f["id"], key))
 
     def test_examples_match_and_classify_as_their_own_formula(self):
         for f in hookcheck.FORMULAS:
-            for key in EXAMPLES:
+            for key in filter(f.get, EXAMPLES):
                 with self.subTest(f["id"], example=key):
                     self.assertTrue(any(re.search(p, ytar.norm(f[key])) for p in f["match"]))
                     self.assertEqual(hookcheck.classify(f[key])[0]["id"], f["id"])
 
     def test_examples_are_not_all_about_youtube(self):
         about = ytar.wordset("يوتيوب قناة قناتك قناتي مشترك مشتركين مشاهدات شورتس مونتاج")
-        hits = [f["id"] for f in hookcheck.FORMULAS if any(ytar.count_in(f[k], about) for k in EXAMPLES)]
+        hits = [f["id"] for f in hookcheck.FORMULAS if any(ytar.count_in(f.get(k, ""), about) for k in EXAMPLES)]
         self.assertLessEqual(len(hits), 3, hits)
 
     def test_unseen_hooks_from_other_niches(self):
