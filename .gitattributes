@@ -1,0 +1,2 @@
+# never let git change line endings: the Quran files must stay byte for byte as published
+skills/yt-sources-ar/quran-*.txt -text
