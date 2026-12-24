@@ -23,7 +23,7 @@ Khaled reviews the Arabic by ear, he says yes, publish on GitHub, then he starts
   carry on in simple فصحى if they decline. Never block on it.
 - Never invent a number, result or source.
 - No skill publishes or uploads, except yt-publish-ar, which uploads one video only after the user approves that exact
-  video, title and time (private by default). Every other skill ends with a copyable block and the question: ننشره أم نعدّله؟ (or نعتمده أم نعدّله؟ when the output is not something to publish)
+  video, title and time (private by default). yt-auto-ar is the one exception: the owner sets it up, and after two approvals it may upload by itself, as private, with at least 24 hours before release. Every other skill ends with a copyable block and the question: ننشره أم نعدّله؟ (or نعتمده أم نعدّله؟ when the output is not something to publish)
 - Tools: Python 3 standard library only, no network (except voice.py, which calls Gemini, and publish.py, which calls Google sign-in and the YouTube API), user-facing output in Arabic, `--json` where the
   original has it, a clear Arabic error for missing files or bad flags. Read files as utf-8-sig.
 - Shared code is `skills/yt-script-ar/ytar.py`. Tools elsewhere import it through
@@ -51,3 +51,9 @@ So both numbers were removed. The tools give notes, not scores. Do not bring a n
 ## Quran text
 No letter or mark of an ayah is ever changed. Ayat are copied from the unmodified Tanzil files through `ayah.py get`,
 never typed, and compared again after they are placed in a script or a scene.
+
+## Autopilot and English (2026-12-24)
+- Claude makes the draft with a tool allowlist and can only write in that video's folder. auto.py, plain code, runs the checks,
+  holds the approval (tied to the file, title and description) and uploads. Claude can never approve or upload.
+- The schedule runs a copy of the skills in ~/youtube-auto, because macOS blocks scheduled jobs from Documents.
+- English: Jake's 11 skills unchanged, plus auto, publish, sources, video, voice, which use the tools in the -ar folders.
